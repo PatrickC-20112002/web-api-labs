@@ -1,6 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import tasksRouter from './api/tasks/index.js';
+import connectDB from './db/index.js';
 
 dotenv.config();
 
@@ -100,6 +101,8 @@ app.delete('/api/tasks/:id', (req, res) => {
   res.status(204).send();
 });
 
-app.listen(port, host, () => {
-  console.info(`Server running at http://${host}:${port}`);
+connectDB().then(() => {
+  app.listen(port, host, () => {
+    console.info(`Server running at http://${host}:${port}`);
+  });
 });

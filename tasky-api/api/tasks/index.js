@@ -1,32 +1,22 @@
 import express from 'express';
+import Task from './taskModel.js';
+import mongoose from 'mongoose';
 
 const router = express.Router();
 
-const tasks = [
-  {
-    id: 1,
-    title: 'Complete API Lab 1',
-    completed: false
-  },
-  {
-    id: 2,
-    title: 'Learn Express',
-    completed: true
-  },
-  {
-    id: 3,
-    title: 'Complete Assignment 2',
-    completed: false
-  }
-];
-
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
+  const tasks = await Task.find();
   res.json(tasks);
 });
 
-router.get('/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const task = tasks.find(task => task.id === id);
+router.get('/:id', async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ message: 'Invalid task ID' });
+  }
+
+  const task = await Task.findById(id);
 
   if (!task) {
     return res.status(404).json({ message: 'Task not found' });
@@ -35,54 +25,60 @@ router.get('/:id', (req, res) => {
   res.json(task);
 });
 
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const { title } = req.body ?? {};
 
   if (typeof title !== 'string' || !title.trim()) {
     return res.status(400).json({ message: 'Title is required' });
   }
 
-  const task = {
-    id: Math.max(0, ...tasks.map(task => task.id)) + 1,
+  const task = await Task.create({
     title: title.trim(),
-    completed: false
-  };
-
-  tasks.push(task);
+    done: false
+  });
 
   res.status(201).json(task);
 });
 
-router.put('/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const task = tasks.find(task => task.id === id);
+router.put('/:id', async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ message: 'Invalid task ID' });
+  }
+
+  const { title, done } = req.body ?? {};
+
+  if (typeof title !== 'string' || !title.trim() ||
+      typeof done !== 'boolean') {
+    return res.status(400).json({ message: 'Invalid task data' });
+  }
+
+  const task = await Task.findByIdAndUpdate(
+    id,
+    { title: title.trim(), done },
+    { new: true, runValidators: true }
+  );
 
   if (!task) {
     return res.status(404).json({ message: 'Task not found' });
   }
 
-  const { title, completed } = req.body ?? {};
-
-  if (typeof title !== 'string' || !title.trim() ||
-      typeof completed !== 'boolean') {
-    return res.status(400).json({ message: 'Invalid task data' });
-  }
-
-  task.title = title.trim();
-  task.completed = completed;
-
   res.json(task);
 });
 
-router.delete('/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const index = tasks.findIndex(task => task.id === id);
+router.delete('/:id', async (req, res) => {
+  const { id } = req.params;
 
-  if (index === -1) {
-    return res.status(404).json({ message: 'Task not found' });
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ message: 'Invalid task ID' });
   }
 
-  tasks.splice(index, 1);
+  const task = await Task.findByIdAndDelete(id);
+
+  if (!task) {
+    return res.status(404).json({ message: 'Task not found' });
+  }
 
   res.status(204).send();
 });
