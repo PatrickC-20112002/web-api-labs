@@ -5,7 +5,9 @@ import mongoose from 'mongoose';
 const router = express.Router();
 
 router.get('/', async (req, res) => {
-  const tasks = await Task.find();
+  const tasks = await Task.find({
+    owner: req.user.id
+  });
   res.json(tasks);
 });
 
@@ -16,7 +18,10 @@ router.get('/:id', async (req, res) => {
     return res.status(400).json({ message: 'Invalid task ID' });
   }
 
-  const task = await Task.findById(id);
+  const task = await Task.findOne({
+    _id: id,
+    owner: req.user.id
+  });
 
   if (!task) {
     return res.status(404).json({ message: 'Task not found' });
@@ -33,6 +38,7 @@ router.post('/', async (req, res) => {
   }
 
   const task = await Task.create({
+  owner: req.user.id,
   title: title.trim(),
   description,
   deadline,
@@ -57,8 +63,8 @@ router.put('/:id', async (req, res) => {
     return res.status(400).json({ message: 'Invalid task data' });
   }
 
-  const task = await Task.findByIdAndUpdate(
-    id,
+  const task = await Task.findOneAndUpdate(
+    { _id: id, owner: req.user.id },
     { title: title.trim(), done },
     { returnDocument: 'after', runValidators: true }
   );
@@ -77,7 +83,10 @@ router.delete('/:id', async (req, res) => {
     return res.status(400).json({ message: 'Invalid task ID' });
   }
 
-  const task = await Task.findByIdAndDelete(id);
+  const task = await Task.findOneAndDelete({
+    _id: id,
+    owner: req.user.id
+  });
 
   if (!task) {
     return res.status(404).json({ message: 'Task not found' });
