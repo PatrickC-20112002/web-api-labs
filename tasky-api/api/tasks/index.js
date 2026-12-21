@@ -26,16 +26,19 @@ router.get('/:id', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const { title } = req.body ?? {};
+  const { title, description, deadline, priority } = req.body ?? {};
 
   if (typeof title !== 'string' || !title.trim()) {
     return res.status(400).json({ message: 'Title is required' });
   }
 
   const task = await Task.create({
-    title: title.trim(),
-    done: false
-  });
+  title: title.trim(),
+  description,
+  deadline,
+  priority,
+  done: false
+});
 
   res.status(201).json(task);
 });
@@ -57,7 +60,7 @@ router.put('/:id', async (req, res) => {
   const task = await Task.findByIdAndUpdate(
     id,
     { title: title.trim(), done },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
 
   if (!task) {

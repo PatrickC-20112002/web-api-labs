@@ -1,13 +1,20 @@
 import mongoose from 'mongoose';
 
 const taskSchema = new mongoose.Schema({
-  title: String,
-  description: String,
+  title: { type: String, required: true, trim: true },
+  description: { type: String, default: '' },
   deadline: Date,
-  done: Boolean,
-  priority: { type: String, enum: ['Low', 'Medium', 'High'] },
-  created_at: Date,
-  updated_at: Date
+  done: { type: Boolean, default: false },
+  priority: {
+    type: String,
+    enum: ['Low', 'Medium', 'High'],
+    default: 'Low'
+  }
+}, {
+  timestamps: {
+    createdAt: 'created_at',
+    updatedAt: 'updated_at'
+  }
 });
 
 export default mongoose.model('Task', taskSchema);
